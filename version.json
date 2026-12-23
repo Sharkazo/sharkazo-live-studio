@@ -1,0 +1,10 @@
+{
+  "version": "0.2.0",
+  "files": [
+    "server.js",
+    "package.json",
+    "public/index.html",
+    "public/style.css",
+    "public/app.js"
+  ]
+}
