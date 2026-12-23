@@ -12,9 +12,10 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 const PORT = process.env.PORT || 3000;
-const VERSION = "0.4.0";
+const VERSION = "0.5.0";
 const UPDATE_BASE = "https://raw.githubusercontent.com/Sharkazo/sharkazo-live-studio/main";
 const STATS_FILE = path.join(ROOT, "data", "stats.json");
+const FOLLOWER_STATE_FILE = path.join(ROOT, "data", "follower-state.json");
 
 app.use(express.static(path.join(ROOT, "public")));
 app.use(express.json({ limit: "20kb" }));
@@ -100,8 +101,29 @@ function validUsername(value) {
   return username;
 }
 
+async function recordFollowerSnapshot(username, count) {
+  let previous = null;
+  try {
+    const saved = JSON.parse(await fs.readFile(FOLLOWER_STATE_FILE, "utf8"));
+    if (saved.username === username && Number.isFinite(Number(saved.count))) previous = Number(saved.count);
+  } catch {}
+  if (previous !== null && count > previous) {
+    const all = await readStats();
+    const now = new Date();
+    const day = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    all[day] = all[day] || { followersGained: 0, views: null, revenue: null };
+    all[day].followersGained = Number(all[day].followersGained || 0) + (count - previous);
+    all[day].updatedAt = now.toISOString();
+    await fs.mkdir(path.dirname(STATS_FILE), { recursive: true });
+    await fs.writeFile(STATS_FILE, JSON.stringify(all, null, 2), "utf8");
+  }
+  await fs.mkdir(path.dirname(FOLLOWER_STATE_FILE), { recursive: true });
+  await fs.writeFile(FOLLOWER_STATE_FILE, JSON.stringify({ username, count, checkedAt: new Date().toISOString() }, null, 2), "utf8");
+}
+
 async function loadProfile(username) {
   const data = await fetchPublicProfile(username);
+  await recordFollowerSnapshot(username, data.followerCount);
   connectedUsername = username;
   profile = {
     nickname: data.nickname || username,
@@ -296,6 +318,13 @@ app.post("/api/update", async (_req, res) => {
     res.status(500).json({ error: "La mise à jour a échoué : " + err.message });
   }
 });
+
+// Actualise le compteur public toutes les 30 minutes tant que l'application reste ouverte.
+setInterval(async () => {
+  if (!connectedUsername) return;
+  try { await loadProfile(connectedUsername); }
+  catch (err) { console.warn("Automatic follower refresh failed:", err.message); }
+}, 30 * 60 * 1000);
 
 io.on("connection", (socket) => socket.emit("dashboard:update", snapshot()));
 server.listen(PORT, "127.0.0.1", () => {
