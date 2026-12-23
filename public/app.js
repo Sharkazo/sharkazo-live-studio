@@ -7,13 +7,21 @@ const eventsEl = document.getElementById("events");
 const profileCard = document.getElementById("profileCard");
 const updateMessage = document.getElementById("updateMessage");
 const updateBtn = document.getElementById("updateBtn");
+const profileBtn = document.getElementById("profileBtn");
 
 function fmt(n) { return Number(n || 0).toLocaleString("fr-FR"); }
 function render(data) {
-  const labels = { connected:"Connecté au LIVE", connecting:"Connexion…", disconnected:"Déconnecté", offline:"LIVE terminé", error:"Erreur de connexion" };
+  const labels = {
+    connected:"Connecté au LIVE",
+    connecting:"Connexion…",
+    disconnected:"Déconnecté",
+    profile:"Profil chargé · hors LIVE",
+    offline:"LIVE terminé",
+    error:"Erreur de connexion"
+  };
   statusEl.className = "status-pill " + (data.status || "");
   statusEl.querySelector("span:last-child").textContent = labels[data.status] || data.status || "—";
-  totalEl.textContent = data.username && Number.isFinite(data.totalFollowers) ? fmt(data.totalFollowers) : "—";
+  totalEl.textContent = Number.isFinite(data.totalFollowers) ? fmt(data.totalFollowers) : "—";
   liveEl.textContent = "+" + fmt(data.liveFollowers);
   if (data.profile) {
     profileCard.hidden = false;
@@ -30,8 +38,8 @@ function render(data) {
     } else avatar.textContent = "S";
   } else profileCard.hidden = true;
   document.getElementById("totalHint").textContent = Number.isFinite(data.totalFollowers)
-    ? "Nombre public au démarrage + abonnés détectés"
-    : "Statistiques publiques indisponibles";
+    ? "Nombre d'abonnés public récupéré sur TikTok"
+    : "TikTok ne rend pas cette statistique accessible";
 }
 socket.on("dashboard:update", render);
 socket.on("live:event", (event) => {
@@ -53,24 +61,43 @@ socket.on("live:event", (event) => {
   while (eventsEl.children.length > 12) eventsEl.lastElementChild.remove();
 });
 
+async function postUsername(endpoint) {
+  const username = document.getElementById("username").value.trim();
+  if (!username) throw new Error("Entre ton pseudo TikTok.");
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username })
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "Erreur inconnue");
+  render(data);
+  return data;
+}
+
+profileBtn.addEventListener("click", async () => {
+  profileBtn.disabled = true;
+  messageEl.textContent = "Récupération du profil public… (aucun LIVE nécessaire)";
+  try {
+    const data = await postUsername("/api/profile");
+    messageEl.textContent = Number.isFinite(data.totalFollowers)
+      ? "Profil récupéré ! Tu peux consulter ton nombre d'abonnés même hors LIVE."
+      : "Profil trouvé, mais TikTok ne rend pas le nombre d'abonnés accessible actuellement.";
+  } catch (err) {
+    messageEl.textContent = err.message;
+  } finally { profileBtn.disabled = false; }
+});
+
 document.getElementById("connectForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const username = document.getElementById("username").value.trim();
   const btn = document.getElementById("connectBtn");
   btn.disabled = true;
-  messageEl.textContent = "Récupération du profil et connexion au LIVE…";
+  messageEl.textContent = "Connexion au LIVE TikTok…";
   try {
-    const response = await fetch("/api/connect", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username })
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Erreur inconnue");
-    render(data);
+    const data = await postUsername("/api/connect");
     messageEl.textContent = data.profileNotice || (Number.isFinite(data.totalFollowers)
-      ? "Profil récupéré. En attente des événements du LIVE."
-      : "LIVE connecté. TikTok ne rend pas le total public pour le moment ; les nouveaux abonnés détectés seront comptés.");
+      ? "Connecté au LIVE. Le compteur suivra les nouveaux abonnés détectés."
+      : "LIVE connecté. Le nombre total n'est pas accessible, mais les événements détectés seront comptés.");
   } catch (err) {
     messageEl.textContent = err.message;
   } finally { btn.disabled = false; }
@@ -78,8 +105,12 @@ document.getElementById("connectForm").addEventListener("submit", async (e) => {
 
 document.getElementById("disconnectBtn").addEventListener("click", async () => {
   try {
-    await fetch("/api/disconnect", { method: "POST" });
-    messageEl.textContent = "Déconnecté.";
+    const response = await fetch("/api/disconnect", { method: "POST" });
+    const data = await response.json();
+    render(data);
+    messageEl.textContent = data.profile
+      ? "Déconnecté du LIVE. Ton profil et son nombre d'abonnés restent affichés."
+      : "Déconnecté.";
   } catch { messageEl.textContent = "Impossible de contacter l'application."; }
 });
 
