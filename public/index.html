@@ -1,62 +1,30 @@
 <!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sharkazo Live Studio</title>
-  <link rel="stylesheet" href="/style.css">
-</head>
-<body>
-  <div class="shell">
-    <aside class="sidebar">
-      <div class="brand"><div class="brand-mark">S</div><div><strong>SHARKAZO</strong><small>LIVE STUDIO</small></div></div>
-      <div class="nav-label">ESPACE LIVE</div>
-      <div class="nav-item active">◉ <span>Tableau de bord</span></div>
-      <div class="nav-item">▣ <span>Overlays</span><em>Bientôt</em></div>
-      <div class="nav-item">⚡ <span>Événements</span><em>Bientôt</em></div>
-      <div class="nav-item">⚙ <span>Paramètres</span><em>Bientôt</em></div>
-      <div class="sidebar-bottom"><span class="dot"></span> Prototype local · v0.3</div>
-    </aside>
-    <main>
-      <header>
-        <div><p class="eyebrow">TON CENTRE DE CONTRÔLE</p><h1>Tableau de bord</h1><p class="sub">Consulte ton profil même hors LIVE, puis connecte-toi quand tu passes en direct.</p></div>
-        <div class="status-pill" id="status"><span class="status-dot"></span><span>Déconnecté</span></div>
-      </header>
-      <section class="connect-card">
-        <div class="card-heading"><div><p class="eyebrow">TON COMPTE TIKTOK</p><h2>Ton profil</h2></div><div class="live-icon">◎</div></div>
-        <form id="connectForm">
-          <label for="username">Pseudo TikTok</label>
-          <div class="input-wrap"><span>@</span><input id="username" placeholder="ton_pseudo" autocomplete="off" required></div>
-          <p class="hint">Commence par récupérer les infos publiques de ton profil. Tu n'as pas besoin d'être en LIVE pour voir ton nombre d'abonnés.</p>
-          <div class="actions">
-            <button class="secondary" type="button" id="profileBtn">Récupérer le profil</button>
-            <button class="primary" type="submit" id="connectBtn">Connecter au LIVE <span>→</span></button>
-            <button class="secondary" type="button" id="disconnectBtn">Déconnecter du LIVE</button>
-          </div>
-          <p class="message" id="message" aria-live="polite"></p>
-        </form>
-      </section>
-      <section class="profile-card" id="profileCard" hidden>
-        <div class="profile-avatar" id="profileAvatar">S</div>
-        <div><strong id="profileName">—</strong><small id="profileHandle">—</small></div>
-        <span class="profile-note">Profil public</span>
-      </section>
-      <section class="stats">
-        <article class="stat-card"><div class="stat-top"><span>TOTAL ABONNÉS</span><span class="stat-icon purple">◎</span></div><strong id="totalFollowers">—</strong><small id="totalHint">Récupère ton profil pour afficher le total</small></article>
-        <article class="stat-card"><div class="stat-top"><span>ABONNÉS DE CE LIVE</span><span class="stat-icon green">↗</span></div><strong id="liveFollowers">+0</strong><small>Depuis la connexion au LIVE</small></article>
-      </section>
-      <section class="events-card">
-        <div class="events-heading"><div><p class="eyebrow">ACTIVITÉ</p><h2>Derniers événements</h2></div><span class="live-tag">TEMPS RÉEL</span></div>
-        <div id="events" class="events-empty">Les nouveaux abonnements détectés pendant ton LIVE apparaîtront ici.</div>
-      </section>
-      <section class="update-card">
-        <div><strong>Sharkazo Live Studio</strong><small id="versionLabel">Version 0.3.0</small></div>
-        <div class="update-actions"><span id="updateMessage" aria-live="polite">Application à jour ?</span><button class="secondary" id="updateBtn" type="button">Vérifier les mises à jour</button></div>
-      </section>
-      <footer>Sharkazo Live Studio · Le nombre d'abonnés dépend des statistiques publiques que TikTok accepte de transmettre.</footer>
-    </main>
-  </div>
-  <script src="/socket.io/socket.io.js"></script>
-  <script src="/app.js"></script>
-</body>
-</html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Sharkazo Live Studio</title><link rel="stylesheet" href="/style.css"></head>
+<body><div class="shell"><aside class="sidebar">
+<div class="brand"><div class="brand-mark">S</div><div><strong>SHARKAZO</strong><small>LIVE STUDIO</small></div></div>
+<div class="nav-label">ESPACE CRÉATEUR</div>
+<button class="nav-item active" data-page="dashboard">◉ <span>Tableau de bord</span></button>
+<button class="nav-item" data-page="stats">▥ <span>Statistiques</span></button>
+<button class="nav-item" data-page="events">⚡ <span>Événements</span></button>
+<button class="nav-item" data-page="settings">⚙ <span>Paramètres</span></button>
+<div class="sidebar-bottom"><span class="dot"></span> Sharkazo Live Studio · v0.4</div></aside>
+<main><header><div><p class="eyebrow">TON CENTRE DE CONTRÔLE</p><h1 id="pageTitle">Tableau de bord</h1><p class="sub" id="pageSubtitle">Gère ton profil TikTok et tes connexions LIVE.</p></div><div class="status-pill" id="status"><span class="status-dot"></span><span>Déconnecté</span></div></header>
+<section class="page active" id="page-dashboard">
+<section class="connect-card"><div class="card-heading"><div><p class="eyebrow">TON COMPTE TIKTOK</p><h2>Connecter ton profil</h2></div><div class="live-icon">◎</div></div>
+<form id="connectForm"><label for="username">Pseudo TikTok</label><div class="input-wrap"><span>@</span><input id="username" placeholder="ton_pseudo" autocomplete="off" required></div>
+<p class="hint">Récupère les infos publiques de ton profil même sans être en LIVE. La connexion LIVE est indépendante.</p>
+<div class="actions"><button class="secondary" type="button" id="profileBtn">Récupérer le profil</button><button class="primary" type="submit" id="connectBtn">Connecter au LIVE <span>→</span></button><button class="secondary" type="button" id="disconnectBtn">Déconnecter du LIVE</button></div><p class="message" id="message" aria-live="polite"></p></form></section>
+<section class="profile-card" id="profileCard" hidden><div class="profile-avatar" id="profileAvatar">S</div><div><strong id="profileName">—</strong><small id="profileHandle">—</small></div><span class="profile-note">Profil public</span></section>
+<section class="stats"><article class="stat-card"><div class="stat-top"><span>TOTAL ABONNÉS</span><span class="stat-icon purple">◎</span></div><strong id="totalFollowers">—</strong><small id="totalHint">Récupère ton profil pour afficher le total</small></article><article class="stat-card"><div class="stat-top"><span>ABONNÉS DE CE LIVE</span><span class="stat-icon green">↗</span></div><strong id="liveFollowers">+0</strong><small>Depuis la connexion au LIVE</small></article></section>
+<section class="events-card"><div class="events-heading"><div><p class="eyebrow">EN DIRECT</p><h2>Derniers événements</h2></div><button class="text-button" data-go="events">Voir tout →</button></div><div id="eventsPreview" class="events-empty">Les nouveaux abonnements détectés pendant ton LIVE apparaîtront ici.</div></section></section>
+<section class="page" id="page-stats">
+<section class="stats-toolbar"><div><p class="eyebrow">ANALYSE DE TON COMPTE</p><h2>Évolution de tes statistiques</h2></div><select id="rangePreset" aria-label="Période"><option value="1">Dernières 24 heures</option><option value="7" selected>7 derniers jours</option><option value="30">30 derniers jours</option><option value="365">Dernière année</option><option value="custom">Période personnalisée</option></select></section>
+<section class="custom-range" id="customRange" hidden><label>Du <input type="date" id="dateFrom"></label><label>Au <input type="date" id="dateTo"></label><button class="primary" id="applyRange" type="button">Appliquer</button></section>
+<section class="metric-tabs"><button class="metric-tab active" data-metric="followersGained">Abonnés gagnés</button><button class="metric-tab" data-metric="followersLost">Abonnés perdus</button><button class="metric-tab" data-metric="views">Vues</button><button class="metric-tab" data-metric="revenue">Revenus (€)</button></section>
+<section class="chart-card"><div class="chart-summary"><div><span id="chartMetricLabel">Abonnés gagnés</span><strong id="chartTotal">0</strong></div><span class="chart-period" id="chartPeriod">7 derniers jours</span></div><div class="chart-wrap"><svg id="statsChart" viewBox="0 0 900 280" role="img" aria-label="Graphique des statistiques"></svg></div><div class="chart-axis" id="chartAxis"></div></section>
+<section class="entry-card"><div class="events-heading"><div><p class="eyebrow">SAISIE QUOTIDIENNE</p><h2>Ajouter ou modifier une journée</h2></div></div><p class="hint">Renseigne tes chiffres du jour. Les vues et revenus sont à saisir manuellement, car TikTok ne les transmet pas via la connexion publique.</p>
+<form id="statsForm" class="stats-form"><label>Date<input type="date" id="entryDate" required></label><label>Abonnés gagnés<input type="number" id="followersGained" min="0" step="1" value="0" required></label><label>Abonnés perdus<input type="number" id="followersLost" min="0" step="1" value="0" required></label><label>Vues<input type="number" id="views" min="0" step="1" value="0" required></label><label>Revenus (€)<input type="number" id="revenue" min="0" step="0.01" value="0" required></label><button class="primary" type="submit">Enregistrer la journée</button></form><p class="message" id="statsMessage" aria-live="polite"></p></section></section>
+<section class="page" id="page-events"><section class="events-card"><div class="events-heading"><div><p class="eyebrow">ACTIVITÉ EN DIRECT</p><h2>Historique des événements</h2></div><span class="live-tag">TEMPS RÉEL</span></div><div id="eventsList" class="events-empty">Aucun événement reçu pour le moment.</div></section></section>
+<section class="page" id="page-settings"><section class="connect-card"><p class="eyebrow">APPLICATION</p><h2>Paramètres</h2><p class="hint">Tes statistiques quotidiennes sont enregistrées dans le dossier de l'application, sur cet ordinateur.</p><div class="settings-line"><div><strong>Sharkazo Live Studio</strong><small>Version 0.4.0</small></div><button class="secondary" id="updateBtn" type="button">Vérifier les mises à jour</button></div><p class="message" id="updateMessage" aria-live="polite">Application à jour ?</p></section></section>
+<footer>Sharkazo Live Studio · Les statistiques saisies sont stockées localement. Les données publiques TikTok peuvent être limitées.</footer></main></div>
+<script src="/socket.io/socket.io.js"></script><script src="/app.js"></script></body></html>
