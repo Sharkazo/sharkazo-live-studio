@@ -12,8 +12,9 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 const PORT = process.env.PORT || 3000;
-const VERSION = "0.3.0";
+const VERSION = "0.4.0";
 const UPDATE_BASE = "https://raw.githubusercontent.com/Sharkazo/sharkazo-live-studio/main";
+const STATS_FILE = path.join(ROOT, "data", "stats.json");
 
 app.use(express.static(path.join(ROOT, "public")));
 app.use(express.json({ limit: "20kb" }));
@@ -114,6 +115,24 @@ async function loadProfile(username) {
 }
 
 app.get("/api/status", (_req, res) => res.json(snapshot()));
+async function readStats() {
+  try { const raw = await fs.readFile(STATS_FILE, "utf8"); const data = JSON.parse(raw); return data && typeof data === "object" ? data : {}; }
+  catch { return {}; }
+}
+app.get("/api/stats", async (_req, res) => res.json(await readStats()));
+app.put("/api/stats", async (req, res) => {
+  const { date, followersGained, followersLost, views, revenue } = req.body || {};
+  if (typeof date !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return res.status(400).json({ error: "Date invalide." });
+  const values = { followersGained, followersLost, views, revenue };
+  for (const [key, value] of Object.entries(values)) if (String(value).trim() === "" || !Number.isFinite(Number(value)) || Number(value) < 0) return res.status(400).json({ error: "Les statistiques doivent être des nombres positifs ou nuls." });
+  try {
+    const all = await readStats();
+    all[date] = { followersGained: Math.floor(Number(followersGained)), followersLost: Math.floor(Number(followersLost)), views: Math.floor(Number(views)), revenue: Math.round(Number(revenue) * 100) / 100, updatedAt: new Date().toISOString() };
+    await fs.mkdir(path.dirname(STATS_FILE), { recursive: true });
+    await fs.writeFile(STATS_FILE, JSON.stringify(all, null, 2), "utf8");
+    res.json({ success: true, stats: all });
+  } catch { res.status(500).json({ error: "Impossible d'enregistrer les statistiques." }); }
+});
 
 // Récupère les infos publiques du profil sans essayer de rejoindre un LIVE.
 app.post("/api/profile", async (req, res) => {
