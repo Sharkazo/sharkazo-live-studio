@@ -122,7 +122,7 @@ async function readStats() {
 app.get("/api/stats", async (_req, res) => res.json(await readStats()));
 app.put("/api/stats", async (req, res) => {
   const { date, followersGained, followersLost, views, revenue } = req.body || {};
-  if (typeof date !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return res.status(400).json({ error: "Date invalide." });
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return res.status(400).json({ error: "Date invalide." });
   const values = { followersGained, followersLost, views, revenue };
   for (const [key, value] of Object.entries(values)) if (String(value).trim() === "" || !Number.isFinite(Number(value)) || Number(value) < 0) return res.status(400).json({ error: "Les statistiques doivent être des nombres positifs ou nuls." });
   try {
