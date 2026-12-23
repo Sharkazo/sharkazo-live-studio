@@ -12,7 +12,7 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 const PORT = process.env.PORT || 3000;
-const VERSION = "0.2.0";
+const VERSION = "0.3.0";
 const UPDATE_BASE = "https://raw.githubusercontent.com/Sharkazo/sharkazo-live-studio/main";
 
 app.use(express.static(path.join(ROOT, "public")));
@@ -93,41 +93,81 @@ async function fetchPublicProfile(username) {
   throw new Error("TikTok ne fournit pas les statistiques publiques de ce profil.");
 }
 
+function validUsername(value) {
+  const username = String(value || "").trim().replace(/^@/, "");
+  if (!/^[a-zA-Z0-9._]{2,30}$/.test(username)) throw new Error("Entre un pseudo TikTok valide, sans URL.");
+  return username;
+}
+
+async function loadProfile(username) {
+  const data = await fetchPublicProfile(username);
+  connectedUsername = username;
+  profile = {
+    nickname: data.nickname || username,
+    uniqueId: data.uniqueId || username,
+    avatar: data.avatar || ""
+  };
+  totalFollowersBase = data.followerCount;
+  if (!connection) status = "profile";
+  publish();
+  return snapshot();
+}
+
 app.get("/api/status", (_req, res) => res.json(snapshot()));
 
-app.post("/api/connect", async (req, res) => {
-  const username = String(req.body.username || "").trim().replace(/^@/, "");
-  if (!/^[a-zA-Z0-9._]{2,30}$/.test(username)) {
-    return res.status(400).json({ error: "Entre un pseudo TikTok valide, sans URL." });
+// Récupère les infos publiques du profil sans essayer de rejoindre un LIVE.
+app.post("/api/profile", async (req, res) => {
+  let username;
+  try {
+    username = validUsername(req.body.username);
+    const result = await loadProfile(username);
+    return res.json(result);
+  } catch (err) {
+    return res.status(400).json({
+      error: err.message || "Impossible de récupérer ce profil. Vérifie le pseudo et réessaie."
+    });
   }
+});
+
+app.post("/api/connect", async (req, res) => {
+  let username;
+  try {
+    username = validUsername(req.body.username);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+
   try {
     if (connection) {
       await connection.disconnect().catch(() => {});
       connection = null;
     }
+
     connectedUsername = username;
     liveFollowers = 0;
-    totalFollowersBase = null;
-    profile = null;
     seenFollowIds.clear();
     setStatus("connecting");
 
-    try {
-      const publicProfile = await fetchPublicProfile(username);
-      profile = {
-        nickname: publicProfile.nickname || username,
-        uniqueId: publicProfile.uniqueId || username,
-        avatar: publicProfile.avatar || ""
-      };
-      totalFollowersBase = publicProfile.followerCount;
-    } catch (profileError) {
-      console.warn("Public profile stats unavailable:", profileError.message);
+    // On garde le profil déjà chargé si le pseudo est identique.
+    if (!profile || profile.uniqueId?.toLowerCase() !== username.toLowerCase()) {
+      try {
+        await loadProfile(username);
+      } catch (profileError) {
+        console.warn("Public profile stats unavailable:", profileError.message);
+        profile = null;
+        totalFollowersBase = null;
+      }
     }
 
     const nextConnection = new TikTokLiveConnection(username);
     connection = nextConnection;
     nextConnection.on("connected", () => setStatus("connected"));
-    nextConnection.on("disconnected", () => setStatus("disconnected"));
+    nextConnection.on("disconnected", () => {
+      if (connection === nextConnection) {
+        connection = null;
+        setStatus(profile ? "profile" : "disconnected");
+      }
+    });
     nextConnection.on("streamEnd", () => setStatus("offline"));
     nextConnection.on("error", (err) => {
       console.error("TikTok connection error:", err?.message || err);
@@ -159,14 +199,18 @@ app.post("/api/connect", async (req, res) => {
     setStatus("connected");
     const result = snapshot();
     if (!Number.isFinite(totalFollowersBase)) {
-      result.profileNotice = "TikTok n'a pas rendu le nombre d'abonnés public. Le compteur LIVE reste disponible.";
+      result.profileNotice = "LIVE connecté, mais TikTok ne rend pas le nombre total public pour le moment.";
     }
     return res.json(result);
   } catch (err) {
     console.error("Connection failed:", err?.message || err);
-    setStatus("error");
+    if (connection) {
+      await connection.disconnect().catch(() => {});
+      connection = null;
+    }
+    setStatus(profile ? "profile" : "error");
     return res.status(500).json({
-      error: "Connexion au LIVE impossible. Vérifie que le compte est en direct et que le pseudo est correct."
+      error: "Connexion au LIVE impossible. Tu peux quand même consulter le profil avec le bouton « Récupérer le profil »."
     });
   }
 });
@@ -176,11 +220,9 @@ app.post("/api/disconnect", async (_req, res) => {
     await connection.disconnect().catch(() => {});
     connection = null;
   }
-  connectedUsername = null;
-  totalFollowersBase = null;
-  profile = null;
   liveFollowers = 0;
-  setStatus("disconnected");
+  seenFollowIds.clear();
+  setStatus(profile ? "profile" : "disconnected");
   res.json(snapshot());
 });
 
