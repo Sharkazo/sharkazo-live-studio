@@ -15,22 +15,23 @@
       <div class="nav-item">▣ <span>Overlays</span><em>Bientôt</em></div>
       <div class="nav-item">⚡ <span>Événements</span><em>Bientôt</em></div>
       <div class="nav-item">⚙ <span>Paramètres</span><em>Bientôt</em></div>
-      <div class="sidebar-bottom"><span class="dot"></span> Prototype local · v0.2</div>
+      <div class="sidebar-bottom"><span class="dot"></span> Prototype local · v0.3</div>
     </aside>
     <main>
       <header>
-        <div><p class="eyebrow">TON CENTRE DE CONTRÔLE</p><h1>Tableau de bord</h1><p class="sub">Connecte ton LIVE et suis tes événements en direct.</p></div>
+        <div><p class="eyebrow">TON CENTRE DE CONTRÔLE</p><h1>Tableau de bord</h1><p class="sub">Consulte ton profil même hors LIVE, puis connecte-toi quand tu passes en direct.</p></div>
         <div class="status-pill" id="status"><span class="status-dot"></span><span>Déconnecté</span></div>
       </header>
       <section class="connect-card">
-        <div class="card-heading"><div><p class="eyebrow">CONNEXION TIKTOK</p><h2>Connecter un LIVE</h2></div><div class="live-icon">◉</div></div>
+        <div class="card-heading"><div><p class="eyebrow">TON COMPTE TIKTOK</p><h2>Ton profil</h2></div><div class="live-icon">◎</div></div>
         <form id="connectForm">
           <label for="username">Pseudo TikTok</label>
           <div class="input-wrap"><span>@</span><input id="username" placeholder="ton_pseudo" autocomplete="off" required></div>
-          <p class="hint">Entre ton pseudo TikTok. Les statistiques publiques du profil seront récupérées automatiquement lorsqu'elles sont accessibles.</p>
+          <p class="hint">Commence par récupérer les infos publiques de ton profil. Tu n'as pas besoin d'être en LIVE pour voir ton nombre d'abonnés.</p>
           <div class="actions">
+            <button class="secondary" type="button" id="profileBtn">Récupérer le profil</button>
             <button class="primary" type="submit" id="connectBtn">Connecter au LIVE <span>→</span></button>
-            <button class="secondary" type="button" id="disconnectBtn">Déconnecter</button>
+            <button class="secondary" type="button" id="disconnectBtn">Déconnecter du LIVE</button>
           </div>
           <p class="message" id="message" aria-live="polite"></p>
         </form>
@@ -38,21 +39,21 @@
       <section class="profile-card" id="profileCard" hidden>
         <div class="profile-avatar" id="profileAvatar">S</div>
         <div><strong id="profileName">—</strong><small id="profileHandle">—</small></div>
-        <span class="profile-note" id="profileNote"></span>
+        <span class="profile-note">Profil public</span>
       </section>
       <section class="stats">
-        <article class="stat-card"><div class="stat-top"><span>TOTAL ABONNÉS ESTIMÉ</span><span class="stat-icon purple">◎</span></div><strong id="totalFollowers">—</strong><small id="totalHint">Statistiques publiques du profil</small></article>
-        <article class="stat-card"><div class="stat-top"><span>ABONNÉS DE CE LIVE</span><span class="stat-icon green">↗</span></div><strong id="liveFollowers">+0</strong><small>Depuis la connexion</small></article>
+        <article class="stat-card"><div class="stat-top"><span>TOTAL ABONNÉS</span><span class="stat-icon purple">◎</span></div><strong id="totalFollowers">—</strong><small id="totalHint">Récupère ton profil pour afficher le total</small></article>
+        <article class="stat-card"><div class="stat-top"><span>ABONNÉS DE CE LIVE</span><span class="stat-icon green">↗</span></div><strong id="liveFollowers">+0</strong><small>Depuis la connexion au LIVE</small></article>
       </section>
       <section class="events-card">
         <div class="events-heading"><div><p class="eyebrow">ACTIVITÉ</p><h2>Derniers événements</h2></div><span class="live-tag">TEMPS RÉEL</span></div>
-        <div id="events" class="events-empty">Les nouveaux abonnements détectés apparaîtront ici.</div>
+        <div id="events" class="events-empty">Les nouveaux abonnements détectés pendant ton LIVE apparaîtront ici.</div>
       </section>
       <section class="update-card">
-        <div><strong>Sharkazo Live Studio</strong><small id="versionLabel">Version 0.2.0</small></div>
+        <div><strong>Sharkazo Live Studio</strong><small id="versionLabel">Version 0.3.0</small></div>
         <div class="update-actions"><span id="updateMessage" aria-live="polite">Application à jour ?</span><button class="secondary" id="updateBtn" type="button">Vérifier les mises à jour</button></div>
       </section>
-      <footer>Sharkazo Live Studio · Les statistiques dépendent des données publiques accessibles et les événements de celles transmises par TikTok.</footer>
+      <footer>Sharkazo Live Studio · Le nombre d'abonnés dépend des statistiques publiques que TikTok accepte de transmettre.</footer>
     </main>
   </div>
   <script src="/socket.io/socket.io.js"></script>
